@@ -1,0 +1,1236 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Операция «Мозг машины» — QazaqTech</title>
+  <link rel="icon" type="image/x-icon" href="https://yt3.googleusercontent.com/4dcxWkTuE_BjqBp7VOrurwFJnqyvcKcB826rep0NCtufCIT38XdTanboJwOeLoD5d8ZaB-_RXAA=s900-c-k-c0x00ffffff-no-rj">
+  <style>
+    :root{
+      --bg:#0e1621; --card: rgba(255,255,255,0.08); --accent:#00bcd4; --muted:#cfd8dc;
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0; font-family:Arial,Helvetica,sans-serif; background:var(--bg); color:var(--muted);
+      display:flex; align-items:center; justify-content:center; min-height:100vh; padding:20px;
+    }
+    .wrap{width:100%; max-width:920px; position:relative;}
+    .card{
+      background:var(--card); border-radius:12px; padding:20px; box-shadow:0 8px 30px rgba(0,0,0,0.6);
+    }
+    h1{margin:0 0 8px;color:var(--accent)}
+    p.lead{margin:6px 0 16px; color:#e6eef2}
+    .row{display:flex;gap:16px}
+    .col-l{width:220px}
+    .col-r{flex:1}
+    .portrait-small{width:80px;height:80px;border-radius:50%;object-fit:cover;border:3px solid transparent}
+    .portrait-small.side{width:90px;height:90px}
+    .portrait-select img{width:110px;height:110px;border-radius:50%;object-fit:cover;margin-right:12px;border:3px solid transparent;cursor:pointer}
+    .portrait-select img.selected{border-color:var(--accent); box-shadow:0 0 12px rgba(0,188,212,0.25)}
+    label{display:block;margin:8px 0 6px;color:#bcd}
+    input[type="text"]{width:100%;padding:8px;border-radius:6px;border:1px solid rgba(0,188,212,0.25);background:rgba(255,255,255,0.02);color:#e6eef2}
+    button{background:var(--accent);color:#012; border:none;padding:10px 14px;border-radius:8px;cursor:pointer;font-weight:600}
+    button.ghost{background:transparent;border:1px solid rgba(255,255,255,0.06);color:var(--muted)}
+    .dialogue{display:flex;gap:12px;align-items:flex-start;margin:12px 0;padding:8px;border-radius:8px}
+    .dialogue .text{background:rgba(255,255,255,0.02);padding:10px;border-radius:8px;flex:1}
+    .name{color:var(--accent);font-weight:700;margin-bottom:6px;display:block}
+    .options{margin-top:12px}
+    .options button{display:block;width:100%;margin:8px 0;padding:10px 12px;text-align:left}
+    .tooltip{border-bottom:1px dotted var(--accent);cursor:help;position:relative;color:#e6eef2}
+    .tooltip .tt{visibility:hidden;opacity:0;position:absolute;left:50%;transform:translateX(-50%);bottom:125%;background:#223033;color:#fff;padding:8px;border-radius:6px;width:240px;text-align:center;font-size:13px;transition:opacity .18s; z-index:1000;}
+    .tooltip:hover .tt{visibility:visible;opacity:1}
+    .progress-wrap{margin:14px 0}
+    .progress-bar{height:14px;background:#12202a;border-radius:9px;overflow:hidden}
+    .progress-fill{height:100%;background:linear-gradient(90deg,var(--accent),#008b99);width:0%}
+    .score{margin-top:8px;font-size:14px;color:#d6eef2}
+    .mini{font-size:13px;color:#9fb6bd}
+    .center{text-align:center}
+    .image-placeholder{height:160px;background:#000;border-radius:8px;margin:12px 0}
+    footer{margin-top:14px;font-size:13px;color:#93a8ad;text-align:center}
+    
+    /* Глоссарий */
+    .glossary-btn{position:absolute;top:20px;right:20px;background:rgba(0,188,212,0.1);border:1px solid var(--accent);color:var(--accent);padding:8px 12px;border-radius:6px;cursor:pointer;font-size:13px;z-index:100;}
+    .glossary-modal{display:none;position:fixed;top:0;left:0;width:100%;height:100%;background:rgba(0,0,0,0.8);z-index:2000;align-items:center;justify-content:center;}
+    .glossary-content{background:var(--bg);border:2px solid var(--accent);border-radius:12px;padding:20px;max-width:600px;max-height:80vh;overflow-y:auto;width:90%;}
+    .glossary-header{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;}
+    .glossary-term{margin:12px 0;padding:8px;background:rgba(255,255,255,0.05);border-radius:6px;}
+    .glossary-term h4{margin:0 0 6px 0;color:var(--accent);}
+    .glossary-term p{margin:0;font-size:14px;}
+    
+    /* Подсказка о подсказках */
+    .hint-tooltip{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--accent);color:#012;padding:12px 16px;border-radius:8px;z-index:1500;box-shadow:0 4px 12px rgba(0,0,0,0.3);animation:pulse 2s infinite;}
+    .hint-tooltip:after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:8px solid transparent;border-top-color:var(--accent);}
+    @keyframes pulse{0%,100%{opacity:1;}50%{opacity:0.8;}}
+    
+    @media(max-width:720px){
+      .row{flex-direction:column}
+      .col-l{width:100%}
+      .glossary-btn{position:static;margin-bottom:12px;}
+    }
+	.explanation {
+	font-size: 17px;
+	color: #e8f0f2;
+	margin-top: 10px;
+	font-weight: 500;
+	}
+	.dialogue {
+	animation: fadeIn 0.5s ease-in;
+	}
+	@keyframes fadeIn {
+	from {opacity: 0; transform: translateY(10px);}
+	to {opacity: 1; transform: translateY(0);}
+	}
+	.options button:hover {
+	background-color: #00acc1;
+	transform: scale(1.02);
+	}
+	.dialogue {
+	display: flex;
+	align-items: flex-start;
+	margin-bottom: 12px;
+		}
+
+	.dialogue .text {
+	flex: 1;
+	background: rgba(255,255,255,0.05);
+	padding: 10px 14px;
+	border-radius: 10px;
+	margin: 0 10px;
+	font-size: 16px;
+	line-height: 1.4;
+	}
+
+	.portrait-small.side {
+	width: 60px;
+	height: 60px;
+	border-radius: 50%;
+	object-fit: cover;
+	}
+
+	.dialogue.left { flex-direction: row; }
+	.dialogue.right { flex-direction: row-reverse; }
+	.achievement-popup {
+	position: fixed;
+	bottom: 80px; /* чуть выше кнопки музыки */
+	right: 20px;
+	background: rgba(0,0,0,0.8);
+	color: #fff;
+	border: 2px solid #00bcd4;
+	border-radius: 12px;
+	padding: 10px 16px;
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	opacity: 0;
+	transform: translateX(120%);
+	transition: all 0.6s ease;
+	z-index: 9999;
+	}
+	.achievement-popup img {
+	width: 48px;
+	height: 48px;
+	border-radius: 8px;
+	}
+	.achievement-popup.show {
+	opacity: 1;
+	transform: translateX(0);
+	}
+	.hidden { display: none; }
+	/* ===== Ачивки ===== */
+.achievements-panel {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 15px;
+  margin-top: 20px;
+}
+
+.achievement-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  width: 100px;
+  text-align: center;
+  font-size: 14px;
+  color: #e0e0e0;
+}
+
+.achievement-item img {
+  width: 64px;
+  height: 64px;
+  border-radius: 10px;
+  margin-bottom: 5px;
+  border: 2px solid transparent;
+  transition: 0.3s;
+}
+
+.achievement-item img.unlocked {
+  border-color: #00bcd4;
+  box-shadow: 0 0 10px #00bcd4;
+}
+
+.achievement-item img.locked {
+  filter: grayscale(100%) brightness(60%);
+  opacity: 0.6;
+}
+.achievement-item img.unlocked {
+  border: 3px solid #00bcd4;
+  box-shadow: 0 0 20px rgba(0, 188, 212, 0.7), 
+              inset 0 0 15px rgba(0, 188, 212, 0.3);
+  filter: none;
+  opacity: 1;
+  transform: scale(1.05);
+  transition: all 0.3s ease;
+  border-radius: 12px;
+}
+
+.achievement-item img.locked {
+  filter: grayscale(100%) brightness(40%);
+  opacity: 0.7;
+  border: 2px solid #555;
+  border-radius: 12px;
+}
+ .achievements-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 15px;
+      margin-top: 20px;
+      max-width: 600px;
+      margin-left: auto;
+      margin-right: auto;
+    }
+    
+    @media (max-width: 720px) {
+      .achievements-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+  </style>
+</head>
+<body>
+	
+   <audio id="bgMusic" src="https://www.bensound.com/bensound-music/bensound-stylishcar.mp3" autoplay loop volume="0.3"></audio>
+
+
+  <div class="wrap">
+    <!-- Кнопка глоссария -->
+    <button class="glossary-btn" onclick="showGlossary()">📚 Глоссарий</button>
+    
+    <div class="card" id="app">
+      <h1>Операция «Мозг машины» — QazaqTech</h1>
+
+      <!-- START: initial screen -->
+      <div id="startScreen">
+        <div class="row">
+          <div class="col-l">
+            <label for="username">Введите имя инженера</label>
+            <input id="username" type="text" placeholder="Например: Алим" />
+            <p class="mini">Выберите портрет вашего инженера (по умолчанию — первый)</p>
+            <div class="portrait-select" id="portraitOptions">
+              <img src="https://yt3.googleusercontent.com/WRkBfeTlqauuPHJ8zRjMC7B1OMyCFxPR_M_OOT6ShUgpcdgagBXP3TSzMgftBJpxMj6JQfRICQ=s900-c-k-c0x00ffffff-no-rj" id="pr1" class="selected" onclick="pickPortrait('pr1')">
+              <img src="https://yt3.googleusercontent.com/ncvzk3LybJpgl60cdYnmX1bUZyasuP5bZBLhopvq3GVm3QkCcfNlJ5X-vZjzRq5KkG8rVaRz7Q=s900-c-k-c0x00ffffff-no-rj" id="pr2" onclick="pickPortrait('pr2')">
+              <img src="https://i.ytimg.com/vi/TwiftnrUfqQ/maxresdefault.jpg" id="pr3" onclick="pickPortrait('pr3')">
+            </div>
+            <div style="margin-top:12px">
+              <button onclick="initGame()">Войти в QazaqTech</button>
+            </div>
+          </div>
+
+          <div class="col-r">
+            <div class="dialogue left">
+              <img class="portrait-small" id="askarPreview" src="https://avatars.mds.yandex.net/i?id=ed3e1f00ff548d8cf4f15ac84f7b9c84_l-12400592-images-thumbs&n=13" alt="Аскар">
+              <div class="text">
+                <span class="name">Аскар Ермекович</span>
+                <div class="mini">Добро пожаловать в QazaqTech. Я — директор проекта. Следуй инструкции Айгерим и не бойся пробовать.</div>
+              </div>
+            </div>
+            <div class="dialogue left">
+              <img class="portrait-small" id="aigerimPreview" src="https://pixel-shot.com/get_image/i-2858069-0.JPG" alt="Айгерим">
+              <div class="text">
+                <span class="name">Айгерим</span>
+                <div class="mini">Я — твой сопровождающий инженер. Я помогу объяснить непонятные термины. Удачи!</div>
+              </div>
+            </div>
+            <div class="image-placeholder center mini">Здесь можно заменить заглушки на иллюстрации сцен</div>
+          </div>
+        </div>
+      </div>
+      <!-- END: initial screen -->
+
+      <!-- dynamic game area will be injected into #gameArea -->
+      <div id="gameArea" style="display:none"></div>
+
+    </div>
+  </div>
+	<button id="toggleMusic">🔊 Отключить музыку</button>
+	<div id="achievementPopup" class="achievement-popup hidden">
+		<img id="achievementIcon" src="https://biographe.ru/wp-content/uploads/2025/03/1231231-3.png" alt="Achievement">
+	<span id="achievementText">ACHIEVEMENT UNLOCKED: I AM STEVE</span>
+</div>
+	<script>
+	const audio = document.getElementById('bgMusic');
+	const btn = document.getElementById('toggleMusic');
+	btn.onclick = () => {
+    if (audio.paused) {
+      audio.play();
+      btn.textContent = '🔇 Выключить музыку';
+    } else {
+      audio.pause();
+      btn.textContent = '🔊 Включить музыку';
+    }
+  };
+</script>
+
+  <!-- Модальное окно глоссария -->
+  <div id="glossaryModal" class="glossary-modal">
+    <div class="glossary-content">
+      <div class="glossary-header">
+        <h2>📚 Глоссарий терминов</h2>
+        <button onclick="hideGlossary()" style="background:none;border:none;color:var(--accent);font-size:20px;cursor:pointer;">×</button>
+      </div>
+      <div id="glossaryList"></div>
+    </div>
+  </div>
+	<div id="achievementsPanel" class="achievements-panel"></div>
+  <script>
+    // -------------------------
+    // Configuration / resources
+    // -------------------------
+    const portraits = {
+      askar: 'https://avatars.mds.yandex.net/i?id=ed3e1f00ff548d8cf4f15ac84f7b9c84_l-12400592-images-thumbs&n=13',
+      aigerim: 'https://pixel-shot.com/get_image/i-2858069-0.JPG',
+	  zavhoz: 'https://avatars.dzeninfra.ru/get-zen_doc/1878668/pub_63513a8b99060538de7a4744_63513ce0492be9156d1bd337/scale_1200'
+    };
+
+    // portrait choices for engineer (3)
+    const portraitOptions = {
+      pr1: 'https://yt3.googleusercontent.com/WRkBfeTlqauuPHJ8zRjMC7B1OMyCFxPR_M_OOT6ShUgpcdgagBXP3TSzMgftBJpxMj6JQfRICQ=s900-c-k-c0x00ffffff-no-rj',
+      pr2: 'https://yt3.googleusercontent.com/ncvzk3LybJpgl60cdYnmX1bUZyasuP5bZBLhopvq3GVm3QkCcfNlJ5X-vZjzRq5KkG8rVaRz7Q=s900-c-k-c0x00ffffff-no-rj',
+      pr3: 'https://i.ytimg.com/vi/TwiftnrUfqQ/maxresdefault.jpg'
+    };
+
+    // Глоссарий терминов
+    const GLOSSARY = {
+      'тактовая частота': 'Количество операций, которые процессор выполняет за секунду. Измеряется в гигагерцах (ГГц)',
+      'ядра': 'Независимые вычислительные блоки процессора, позволяющие выполнять несколько задач одновременно',
+      'кэш': 'Быстрая локальная память процессора, ускоряющая доступ к часто используемым данным',
+      'TDP': 'Тепловыделение процессора - максимальное количество тепла, которое должна отводить система охлаждения',
+      'архитектура': 'Внутренняя структура и организация процессора, определяющая его возможности',
+      'ARM': 'Энергоэффективная архитектура процессоров, популярная в мобильных устройствах',
+      'NPU': 'Нейропроцессор - специализированный блок для обработки искусственного интеллекта',
+      'рендеринг': 'Процесс создания готового изображения или видео из 3D-моделей и сцен',
+      'многопоточность': 'Технология, позволяющая выполнять несколько потоков команд одновременно',
+      'FPS': 'Кадры в секунду - показатель плавности изображения в играх и видео',
+      'производительность': 'Скорость выполнения задач процессором',
+      'энергоэффективность': 'Баланс между производительностью и потреблением энергии',
+      'тепловыделение': 'Количество тепла, выделяемое процессором при работе',
+      'автономность': 'Время работы устройства от батареи без подзарядки',
+      'оптимизация': 'Настройка программ и систем для максимальной эффективности',
+	  'scheduler': 'Планировщик задач - система, распределяющая вычислительные ресурсы между процессами',
+	  'power limits': 'Ограничения мощности - настройки, контролирующие максимальное энергопотребление процессора',
+	  'фризы': 'Кратковременные зависания изображения в играх и приложениях',
+	  'гибрид big.LITTLE': 'Архитектура с комбинацией мощных и энергоэффективных ядер',
+	  'техпроцесс': 'Технология производства чипов, влияющая на энергоэффективность и производительность',
+	  'серверные решения': 'Специализированные процессоры для работы в серверах 24/7',
+	  'баланс производительности': 'Оптимальное соотношение между скоростью работы и энергопотреблением',
+	  'стоимость': 'Цена оборудования или решения',
+	  'бюджет': 'Выделенная сумма денег на приобретение оборудования',
+	  'партия': 'Группа одинаковых товаров, закупаемых вместе',
+	  'поставщик': 'Компания или лицо, поставляющее товары или услуги',
+	  'отчёт': 'Документ с результатами работы или анализа',
+	  'начальство': 'Руководство компании или отдела'
+    };
+
+    // -------------------------
+    // State
+    // -------------------------
+    let state = {
+      name: '',
+      engineerPortrait: portraitOptions.pr1,
+      stageIndex: 0,
+      score: 0,
+      tooltipHintShown: false
+    };
+
+    // -------------------------
+    // Game data: dialogues & stages
+    // -------------------------
+    const STAGES = [
+      // 0: Prologue (handled separately)
+      {
+        dialogues: [
+          {speaker:'Аскар Ермекович', portrait:portraits.askar, text: 'Инженер, добро пожаловать в QazaqTech. Сегодня ты станешь частью проекта, который определит будущее вычислительных технологий.'},
+          {speaker:'Айгерим', portrait:portraits.aigerim, text: 'Здравствуйте! Я Айгерим, заместитель Аскара Ермековича. Вместе мы пройдём все испытания. Если захочешь — могу рассказать теорию перед каждым этапом.'},
+          {speaker:'Инженер', text: 'Я готов. Постараюсь не подвести команду.'},
+          {speaker:'Аскар Ермекович', portrait:portraits.askar, text: 'Волнение — нормальная реакция. Думай, анализируй. Мы ценим инициативу.'},
+          {speaker:'Айгерим', portrait:portraits.aigerim, text: 'Хорошо. Разминка окончена, теперь перейдём к отделу игровых систем.'}
+        ],
+        replyChoices: [
+			{text:'Давайте начнём, не терпится испытать систему.', next:1},
+			{text:'Если что-то взорвётся, значит, мы нашли границы возможного.', next:1}
+        ]
+      },
+
+	  // 1: Заминка
+	  {
+		dialogues: [
+			{speaker:'Айгерим', portrait: portraits.aigerim, text:'Пока у нас небольшая заминка с отчётами, есть одно срочное поручение. <span class="tooltip">Отдел снабжения<span class="tt">Подразделение компании, отвечающее за закупку оборудования и материалов</span></span> просит рассчитать примерную <span class="tooltip">стоимость<span class="tt">Цена оборудования или решения</span></span> партии из десяти игровых систем класса «Игровой монстр». Им нужно срочно, попробуем без долгих запросов.'},
+			{speaker:'Инженер', text:'А что за система такая — «Игровой монстр»?'},
+			{speaker:'Айгерим', portrait: portraits.aigerim, text:'Это топовая сборка: Intel Core i9-14900K, RTX 4090, 64 ГБ DDR5 и водяное охлаждение. Попробуй прикинуть, сколько обойдётся десять таких машин.'}
+		],
+		replyChoices: [
+			{text:'Понял. Попробую прикинуть.', next:'calc_stage'},
+			{text:'Понял. А что делать, если я не уверен?', next:'supplier_hint'}
+		]
+	  },
+		{
+		id:'supplier_hint',
+		dialogues:[
+		{speaker:'Айгерим', portrait: portraits.aigerim, text:'Можешь запросить цены у <span class="tooltip">поставщика<span class="tt">Компания или лицо, поставляющее товары или услуги</span></span>, но тогда потеряем время, <span class="tooltip">начальство<span class="tt">Руководство компании или отдела</span></span> будет недовольно. <span class="tooltip">Отчёт<span class="tt">Документ с результатами работы или анализа</span></span> должен быть готов уже через минуту.'}
+		],
+		question:{
+		text:'Сколько будет стоить партия из 10 одинаковых "Игровых монстров"?',
+		options:[
+			{text:'22 000 000 ₸', points:3, explanation:'Отлично! Один "Игровой монстр" стоит около 2 200 000 ₸. 10 таких — 22 000 000 ₸.'},
+			{text:'24 000 000 ₸', points:0, explanation:'Перебор. Один ПК стоит примерно 2 200 000 ₸, вы слегка завысили <span class="tooltip">бюджет<span class="tt">Выделенная сумма денег на приобретение оборудования</span></span>.'},
+			{text:'20 000 000 ₸', points:-3, explanation:'Недооценили. Один компьютер стоит около 2 200 000 ₸, при такой сумме не хватит на всю <span class="tooltip">партию<span class="tt">Группа одинаковых товаров, закупаемых вместе</span></span>.'},
+			{text:'Запросить цены у поставщика', points:1, explanation:'<span class="tooltip">Поставщик<span class="tt">Компания или лицо, поставляющее товары или услуги</span></span> подтвердил: один ПК стоит около 2 200 000 ₸. Общая сумма — 22 000 000 ₸, но <span class="tooltip">отчёт<span class="tt">Документ с результатами работы или анализа</span></span> отправлен с опозданием.'}
+		]
+		}
+		},
+		{
+		id:'calc_stage',
+		question:{
+			text:'Сколько будет стоить партия из 10 одинаковых "Игровых монстров"?',
+			options:[
+			{text:'22 000 000 ₸', points:3, explanation:'Отлично! Один "Игровой монстр" стоит около 2 200 000 ₸. 10 таких — 22 000 000 ₸.'},
+			{text:'24 000 000 ₸', points:0, explanation:'Перебор. Один ПК стоит примерно 2 200 000 ₸, вы слегка завысили <span class="tooltip">бюджет<span class="tt">Выделенная сумма денег на приобретение оборудования</span></span>.'},
+			{text:'20 000 000 ₸', points:-3, explanation:'Недооценили. Один компьютер стоит около 2 200 000 ₸, при такой сумме не хватит на всю <span class="tooltip">партию<span class="tt">Группа одинаковых товаров, закупаемых вместе</span></span>.'}
+		]
+  }
+},
+
+      // 2: Game systems - question
+      {
+        dialogues: [
+			{speaker:'Аскар Ермекович', portrait: portraits.askar, text:'Первое испытание — отдел игровых систем. Клиенты жалуются на <span class="tooltip">фризы<span class="tt">Кратковременные зависания изображения в играх и приложениях</span></span> и падение <span class="tooltip">FPS<span class="tt">Кадры в секунду - показатель плавности изображения в играх и видео</span></span>.'},
+			{speaker:'Айгерим', portrait: portraits.aigerim, text:'Вероятно, процессор не справляется с нагрузкой. В играх важна высокая и стабильная <span class="tooltip">тактовая частота<span class="tt">Количество операций, которые процессор выполняет за секунду. Измеряется в гигагерцах (ГГц)</span></span>, а также <span class="tooltip">производительность<span class="tt">Скорость выполнения задач процессором</span></span> в одном потоке.'},
+			{speaker:'Айгерим', portrait: portraits.aigerim, text:'<span class="tooltip">Кэш<span class="tt">Быстрая локальная память процессора, ускоряющая доступ к часто используемым данным</span></span> помогает ускорять работу с данными, чтобы процессор не "ждал" память. Чем он больше — тем меньше тормозов.'},
+			{speaker:'Инженер', text:'Понял. Значит, при выборе игрового процессора нужно обращать внимание на <span class="tooltip">частоту<span class="tt">Количество операций, которые процессор выполняет за секунду. Измеряется в гигагерцах (ГГц)</span></span> и <span class="tooltip">кэш<span class="tt">Быстрая локальная память процессора, ускоряющая доступ к часто используемым данным</span></span>.'}
+			],
+        theory: 'Игровые системы выигрывают от высокой тактовой частоты и оптимизации под одиночные потоки, а также от достаточного числа ядер для фоновых задач. Кэш помогает ускорять повторно используемые данные.',
+        question: {
+          text: 'Что важнее для игрового ПК?',
+          options: [
+            {text: 'Высокая <span class="tooltip">тактовая частота<span class="tt">Количество операций, которые процессор выполняет за секунду. Измеряется в гигагерцах (ГГц)</span></span> и больше <span class="tooltip">ядер<span class="tt">Независимые вычислительные блоки процессора, позволяющие выполнять несколько задач одновременно</span></span>', points:3, explanation: 'Правильно. Для игр важны высокая частота и хорошая одно- и многоядерная производительность.'},
+            {text: 'Минимальное <span class="tooltip">энергопотребление<span class="tt">Баланс между производительностью и потреблением энергии</span></span>', points:1, explanation: 'Не оптимально для игрового ПК: важнее мощность.'},
+            {text: 'Минимальная цена', points:2, explanation: 'Экономия важна, но слишком дешёвый процессор не справится с нагрузкой.'}
+          ]
+        }
+      },
+
+      // 3: 3D modeling - dialogues + question
+      {
+        dialogues: [
+			{speaker:'Айгерим', portrait: portraits.aigerim, text:'Теперь переходим к 3D-моделированию. Здесь нагрузка совсем другая.'},
+			{speaker:'Айгерим', portrait: portraits.aigerim, text:'При <span class="tooltip">рендеринге<span class="tt">Процесс создания готового изображения или видео из 3D-моделей и сцен</span></span> важны количество <span class="tooltip">ядер<span class="tt">Независимые вычислительные блоки процессора, позволяющие выполнять несколько задач одновременно</span></span> и потоков. Программы вроде Blender умеют использовать все доступные ядра одновременно.'},
+			{speaker:'Инженер', text:'То есть лучше брать многопоточный процессор, даже если его частота немного ниже?'},
+			{speaker:'Айгерим', portrait: portraits.aigerim, text:'Да. Главное — <span class="tooltip">баланс производительности<span class="tt">Оптимальное соотношение между скоростью работы и энергопотреблением</span></span>. А большой <span class="tooltip">кэш<span class="tt">Быстрая локальная память процессора, ускоряющая доступ к часто используемым данным</span></span> помогает хранить промежуточные расчёты, чтобы ускорить повторный рендер.'}
+			],
+        theory: 'Для сложных вычислений и рендеринга важны многоядерность и большой кэш, что уменьшает задержки при обращении к часто используемым данным.',
+        question: {
+          text: 'Какой процессор подойдёт для рабочей станции 3D-моделирования?',
+          options: [
+            {text:'Многоядерный процессор с большим <span class="tooltip">кэшем<span class="tt">Быстрая локальная память процессора, ускоряющая доступ к часто используемым данным</span></span>', points:3, explanation:'Отлично! Большой кэш и много ядер помогают при рендеринге.'},
+            {text:'Игровой процессор', points:2, explanation:'Подойдёт, но профессиональные задачи выигрывают от большого кэша и числа ядер.'},
+            {text:'Бюджетный вариант', points:1, explanation:'Слабоват для тяжёлых расчётов.'}
+          ]
+        }
+      },
+
+      // 4: Cooling department - task not pure selection
+      {
+        dialogues: [
+			{speaker:'Аскар Ермекович', portrait: portraits.askar, text:'Следующий отдел — <span class="tooltip">серверные решения<span class="tt">Специализированные процессоры для работы в серверах 24/7</span></span>. Здесь важна стабильность и надёжность под нагрузкой 24/7.'},
+			{speaker:'Айгерим', portrait: portraits.aigerim, text:'На серверах <span class="tooltip">производительность<span class="tt">Скорость выполнения задач процессором</span></span> в одном потоке уже не так критична. Главное — много <span class="tooltip">ядер<span class="tt">Независимые вычислительные блоки процессора, позволяющие выполнять несколько задач одновременно</span></span> и хорошая поддержка <span class="tooltip">многопоточности<span class="tt">Технология, позволяющая выполнять несколько потоков команд одновременно</span></span>.'},
+			{speaker:'Инженер', text:'Понял. А большой <span class="tooltip">кэш<span class="tt">Быстрая локальная память процессора, ускоряющая доступ к часто используемым данным</span></span> помогает ускорять доступ к данным и базам?'},
+			{speaker:'Айгерим', portrait: portraits.aigerim, text:'Верно. Чем больше кэш, тем меньше задержек между запросами. Поэтому <span class="tooltip">серверные решения<span class="tt">Специализированные процессоры для работы в серверах 24/7</span></span> часто выглядят "медленнее", но выигрывают в общей производительности.'}
+			],
+        theory: 'Охлаждение бывает воздушным и жидкостным. Жидкостное эффективнее при максимальных нагрузках, но дороже. Также возможно динамическое управление частотой (Turbo/Boost) и лимитирование мощности.',
+        question: {
+          text: 'Какое решение выбрать, чтобы снизить температуру при высокой нагрузке?',
+          options: [
+            {text:'Добавить систему жидкостного охлаждения', points:3, explanation:'Лучшее решение для высоких нагрузок: эффективное отведение тепла.'},
+            {text:'Ограничить частоту / <span class="tooltip">TDP<span class="tt">Тепловыделение процессора - максимальное количество тепла, которое должна отводить система охлаждения</span></span>', points:2, explanation:'Рабочий вариант: снизит нагрев, но уменьшит производительность.'},
+            {text:'Ничего не делать', points:0, explanation:'Опасно — возможна деградация или выход из строя компонентов.'}
+          ]
+        }
+      },
+
+      // 5: Mobile technologies - smartphone
+      {
+        dialogues: [
+			{speaker:'Айгерим', portrait: portraits.aigerim, text:'Теперь посмотрим на мобильные процессоры. Здесь всё строится вокруг <span class="tooltip">энергоэффективности<span class="tt">Баланс между производительностью и потреблением энергии</span></span>.'},
+			{speaker:'Инженер', text:'Значит, мощность уже не главное?'},
+			{speaker:'Айгерим', portrait: portraits.aigerim, text:'Верно. Смартфон должен работать часами без подзарядки. Поэтому ядра делятся на "быстрые" и "экономичные". <span class="tooltip">ARM-архитектура<span class="tt">Энергоэффективная архитектура процессоров, популярная в мобильных устройствах</span></span> позволяет менять частоту в зависимости от нагрузки.'},
+			{speaker:'Инженер', text:'Так достигается <span class="tooltip">баланс производительности<span class="tt">Оптимальное соотношение между скоростью работы и энергопотреблением</span></span> между <span class="tooltip">производительностью<span class="tt">Скорость выполнения задач процессором</span></span> и <span class="tooltip">автономностью<span class="tt">Время работы устройства от батареи без подзарядки</span></span>.'}
+			],
+        theory: 'Мобильные чипы проектируются для энергоэффективности: <span class="tooltip">гибрид big.LITTLE<span class="tt">Архитектура с комбинацией мощных и энергоэффективных ядер</span></span> (производительные + энергоэффективные ядра), оптимизация под NPU и эффективный <span class="tooltip">техпроцесс<span class="tt">Технология производства чипов, влияющая на энергоэффективность и производительность</span></span> снижают энергопотребление.',
+        question: {
+          text: 'Что приоритетнее для смартфона?',
+          options: [
+            {text:'<span class="tooltip">Энергоэффективность<span class="tt">Баланс между производительностью и потреблением энергии</span></span> и <span class="tooltip">оптимизация<span class="tt">Настройка программ и систем для максимальной эффективности</span></span> <span class="tooltip">тепловыделения<span class="tt">Количество тепла, выделяемое процессором при работе</span></span>', points:3, explanation:'Верно — автономность и теплоустойчивость важнее для мобильного устройства.'},
+            {text:'Максимальное количество <span class="tooltip">ядер<span class="tt">Независимые вычислительные блоки процессора, позволяющие выполнять несколько задач одновременно</span></span>', points:2, explanation:'Больше ядер не всегда решает задачу — важен их баланс.'},
+            {text:'Максимальная цена/дорогой чип', points:1, explanation:'Цена не всегда коррелирует с оптимальностью для мобильных задач.'}
+          ]
+        }
+      },
+
+
+      // 6: Final - system balance (not just selection)
+      {
+        dialogues: [
+			{speaker:'Айгерим', portrait: portraits.aigerim, text:'Все испытания пройдены. Мы исследовали <span class="tooltip">баланс производительности<span class="tt">Оптимальное соотношение между скоростью работы и энергопотреблением</span></span> между скоростью, надёжностью и эффективностью.'},
+			{speaker:'Инженер', text:'Выходит, идеального процессора не существует — всё зависит от задач.'},
+			{speaker:'Айгерим', portrait: portraits.aigerim, text:'Абсолютно верно. Именно умение подбирать нужное решение и отличает инженера от пользователя.'},
+			{speaker:'Аскар Ермекович', portrait: portraits.askar, text:'Поздравляю, инженер. Вы справились с проектом "Мозг машины". QazaqTech гордится вашей работой.'}
+			],
+        theory: 'Автоматическое распределение нагрузки и управление энергопотреблением (<span class="tooltip">scheduler<span class="tt">Планировщик задач - система, распределяющая вычислительные ресурсы между процессами</span></span>, <span class="tooltip">power limits<span class="tt">Ограничения мощности - настройки, контролирующие максимальное энергопотребление процессора</span></span>) позволяют сохранять производительность при оптимальном энергопотреблении.',
+        question: {
+          text: 'Как поступишь, чтобы восстановить <span class="tooltip">баланс производительности<span class="tt">Оптимальное соотношение между скоростью работы и энергопотреблением</span></span> между производительностью и энергопотреблением?',
+          options: [
+            {text:'Настроить автоматическое распределение нагрузки (<span class="tooltip">scheduler<span class="tt">Планировщик задач - система, распределяющая вычислительные ресурсы между процессами</span></span> + <span class="tooltip">power limits<span class="tt">Ограничения мощности - настройки, контролирующие максимальное энергопотребление процессора</span></span>)', points:3, explanation:'Отлично — это даёт баланс производительности и экономии энергии.'},
+            {text:'Повысить частоту всех ядер', points:2, explanation:'Увеличит производительность, но увеличит нагрев и энергопотребление.'},
+            {text:'Выключить половину ядер', points:1, explanation:'Снизит энергопотребление, но сильно ухудшит производительность.'}
+          ]
+        }
+      },
+	  
+      // 7: Завхоз - распределение компьютеров (добавь этот этап)
+{
+  dialogues: [
+    {speaker:'Айгерим', portrait:portraits.aigerim, text: 'Пока у нас есть минутка, познакомлю тебя с нашим завхозом Сергеичем.'},
+    {speaker:'Айгерим', portrait:portraits.aigerim, text: 'Он как раз ищет помощи с распределением техники.'},
+    {speaker:'Сергеич', portrait:portraits.zavhoz, text: 'О, точно вовремя! Я завхоз Сергеич. На складе завалялись четыре компьютера, а отделов шесть.'},
+    {speaker:'Сергеич', portrait:portraits.zavhoz, text: 'Поможешь разобраться? Нужно понять, какой компьютер в какой отдел отправить.'},
+    {speaker:'Айгерим', portrait:portraits.aigerim, text: 'Это отличная практика! Вспомни всё, что мы прошли про процессоры.'},
+    {speaker:'Инженер', text: 'Хорошо, давайте посмотрим что у нас есть и кому что подойдет.'}
+  ],
+  computerAssignment: {
+    computers: [
+      {
+        id: 1,
+        name: 'Игровой монстр',
+        specs: 'Intel Core i9-14900K, RTX 4090, 64GB DDR5, водяное охлаждение',
+        correctDepartment: 'Игровой отдел',
+        points: 3
+      },
+      {
+        id: 2, 
+        name: 'Рабочая станция',
+        specs: 'AMD Threadripper 7970X, RTX A6000, 128GB ECC RAM',
+        correctDepartment: 'Серверная',
+        points: 3
+      },
+      {
+        id: 3,
+        name: 'Тихий труженик',
+        specs: 'Apple Mac Studio M2 Ultra, 192GB Unified Memory',
+        correctDepartment: 'Отдел мобильной разработки', 
+        points: 3
+      },
+      {
+        id: 4,
+        name: 'Бюджетный вариант',
+        specs: 'Intel Core i3-12100, встроенная графика, 8GB DDR4, SSD 256GB',
+        correctDepartment: 'Бухгалтерия',
+        points: 3
+      }
+    ],
+    departments: [
+      'Игровой отдел',
+      'Отдел 3D-моделирования', 
+      'Серверная',
+      'Отдел мобильной разработки',
+      'Бухгалтерия',
+      'Коморка сторожа'
+    ]
+  }
+},
+
+// 8: Closing dialogues / final screen handled separately
+
+      {
+        dialogues:[
+          {speaker:'Аскар Ермекович', portrait:portraits.askar, text:'Поздравляю, инженер. Испытания выполнены. Мы впечатлены вашей работой.'},
+          {speaker:'Айгерим', portrait:portraits.aigerim, text:'Отличная работа! QazaqTech нуждается в таких специалистах.'},
+          {speaker:'Инженер', text:'Спасибо. Было очень познавательно.'}
+        ],
+        final:true
+      }
+    ];
+
+    // -------------------------
+    // Utility helpers
+    // -------------------------
+    function $(sel){return document.querySelector(sel)}
+    function el(tag,cls){const e=document.createElement(tag); if(cls) e.className=cls; return e}
+
+    // Shuffle (Fisher-Yates)
+    function shuffleArray(a){
+      for(let i=a.length-1;i>0;i--){
+        const j=Math.floor(Math.random()*(i+1));
+        [a[i],a[j]]=[a[j],a[i]];
+      }
+      return a;
+    }
+
+
+    // -------------------------
+    // Глоссарий
+    // -------------------------
+    function showGlossary(){
+      const modal = $('#glossaryModal');
+      const list = $('#glossaryList');
+      list.innerHTML = '';
+      
+      Object.entries(GLOSSARY)
+		.sort(([a], [b]) => a.localeCompare(b))
+		.forEach(([term, definition]) => {
+        const termEl = el('div', 'glossary-term');
+        termEl.innerHTML = `<h4>${term}</h4><p>${definition}</p>`;
+        list.appendChild(termEl);
+      });
+      
+      modal.style.display = 'flex';
+	  modal.addEventListener('click', (e) => {
+	  if (e.target === modal) {
+		hideGlossary();
+		}
+	  });
+    }
+
+    function hideGlossary(){
+      $('#glossaryModal').style.display = 'none';
+    }
+
+    // Подсказка о подсказках
+    function showTooltipHint(){
+      if(state.tooltipHintShown) return;
+      
+      const hint = el('div', 'hint-tooltip');
+      hint.innerHTML = '💡 Наводите курсор на <u>подсвеченные термины</u> для получения подсказок!';
+      document.body.appendChild(hint);
+      
+      state.tooltipHintShown = true;
+      
+      // Убираем подсказку через 5 секунд
+      setTimeout(() => {
+        if(hint.parentNode) hint.parentNode.removeChild(hint);
+      }, 5000);
+    }
+
+    // Проверка наличия терминов в тексте
+    function checkForTerms(text){
+      const terms = Object.keys(GLOSSARY);
+      return terms.some(term => text.toLowerCase().includes(term.toLowerCase()));
+    }
+
+    // -------------------------
+    // UI: initial screen handlers
+    // -------------------------
+    function pickPortrait(id){
+      document.querySelectorAll('#portraitOptions img').forEach(img => img.classList.remove('selected'));
+      const elP = document.getElementById(id);
+      if(elP) elP.classList.add('selected');
+      state.engineerPortrait = portraitOptions[id];
+    }
+    
+    document.addEventListener('DOMContentLoaded', ()=> {
+      const first = document.getElementById('pr1');
+      if(first) state.engineerPortrait = portraitOptions.pr1;
+    });
+
+    // -------------------------
+    // Core: init game
+    // -------------------------
+    function initGame(){
+      const name = document.getElementById('username').value.trim();
+	  if (name.toUpperCase() === 'I AM STEVE') {
+		unlockAchievement('steve', 'I AM STEVE', 'https://biographe.ru/wp-content/uploads/2025/03/1231231-3.png');
+		}
+	  if (name.toLowerCase() === 'начальник' || name.toLowerCase() === 'директор') {
+        unlockAchievement('boss_mode', 'Сам себе начальник', 'https://via.placeholder.com/64/333333/666666?text=👔');
+	  	}
+		achievements.ready_for_work = true;
+		unlockAchievement('ready_for_work', 'Готов к труду', 'http://www.molmuseum.ru/images/930.jpg');
+
+	  const hour = new Date().getHours();
+      if (hour >= 22 || hour < 6) {
+        unlockAchievement('night_owl', 'Ночной режим', 'https://via.placeholder.com/64/333333/666666?text=🌙');
+      }
+		
+      state.name = name || 'Инженер';
+	    const music = document.getElementById('bgMusic');
+		music.volume = 0.3;
+		music.play(); // это сработает, т.к. пользователь нажал кнопку
+      const sel = document.querySelector('#portraitOptions img.selected');
+      if(sel) state.engineerPortrait = portraitOptions[sel.id];
+
+      $('#startScreen').style.display='none';
+      const ga = $('#gameArea');
+      ga.style.display='block';
+      renderStage(0);
+    }
+
+    // -------------------------
+    // Render functions
+    // -------------------------
+    function renderStage(idx){
+	  const hintEl = document.querySelector('.hint-tooltip');
+	  if (hintEl) hintEl.remove();
+      state.stageIndex = idx;
+      const ga = $('#gameArea');
+      ga.innerHTML = '';
+      const stage = STAGES[idx];
+      if(!stage) return;
+	  if(!stage) return;
+	  if(stage.computerAssignment){
+		renderComputerAssignment(stage);
+		return;
+	  }
+
+      // progress & score
+      const progressWrap = el('div','progress-wrap');
+      const pb = el('div','progress-bar');
+      const pf = el('div','progress-fill');
+      const percent = Math.floor((idx/(STAGES.length-1))*100);
+      pf.style.width = percent + '%';
+      pb.appendChild(pf);
+      progressWrap.appendChild(pb);
+      ga.appendChild(progressWrap);
+
+      const scoreDiv = el('div','score');
+      scoreDiv.innerHTML = `Текущий счёт: <strong>${state.score}</strong> баллов`;
+      ga.appendChild(scoreDiv);
+
+      // Проверяем, нужно ли показать подсказку о подсказках
+      let shouldShowHint = false;
+      if(stage.dialogues && stage.dialogues.length){
+        stage.dialogues.forEach(d => {
+          if(checkForTerms(d.text)) shouldShowHint = true;
+        });
+      }
+      if(stage.question && checkForTerms(stage.question.text)) shouldShowHint = true;
+      
+      if(shouldShowHint && !state.tooltipHintShown){
+        setTimeout(showTooltipHint, 1000);
+      }
+
+      // dialogues (if present)
+      if(stage.dialogues && stage.dialogues.length){
+        stage.dialogues.forEach(d => {
+          const isEngineer = d.speaker === 'Инженер';
+          const dialog = el('div', 'dialogue ' + (isEngineer ? 'right' : 'left'));
+          
+          if (d.portrait || isEngineer) {
+            const img = el('img');
+            img.src = isEngineer ? state.engineerPortrait : d.portrait;
+            img.className = 'portrait-small side';
+            dialog.appendChild(img);
+          } else {
+            const spacer = el('div');
+            spacer.style.width = '90px';
+            dialog.appendChild(spacer);
+          }
+          
+          const txt = el('div','text');
+          const name = el('span','name');
+          name.textContent = isEngineer ? state.name : d.speaker;
+          txt.appendChild(name);
+          const para = el('div');
+          para.innerHTML = d.text.replace(/\n/g,'<br>');
+          txt.appendChild(para);
+          dialog.appendChild(txt);
+          ga.appendChild(dialog);
+        });
+      }
+
+      if(stage.final){
+        const reflection = el('div','center');
+		renderAllAchievements();
+        reflection.innerHTML = `<h3>Рефлексия</h3><p>Как вы оцениваете свою работу?</p>`;
+        ['Отлично! Всё понятно.','Интересно, но было сложно.','Нужно повторить материал.'].forEach(txt=>{
+          const b = el('button');
+          b.textContent = txt;
+          b.onclick = ()=> {
+            reflection.innerHTML = `<p>Спасибо за отзыв! Ваше мнение учтено.</p><button onclick='restartGame()'>Начать заново</button>`;
+          };
+          reflection.appendChild(b);
+        });
+        ga.appendChild(reflection);
+        return;
+      }
+
+      if(stage.replyChoices && stage.replyChoices.length){
+        const optWrap = el('div','options');
+        stage.replyChoices.forEach(rc=>{
+          const b = el('button');
+          b.textContent = rc.text;
+          b.onclick = ()=> {
+			if (rc.text === 'Понял. Попробую прикинуть.' && !achievements.no_supplier) {
+        unlockAchievement('no_supplier', 'Без поставщика', 'https://basket-25.wbbasket.ru/vol4451/part445122/445122533/images/big/1.webp');
+			}
+            if (rc.next === 'calc_stage') {
+              renderStage(3);
+            } else if (rc.next === 'supplier_hint') {
+              renderStage(2);
+            } else {
+              renderStage(rc.next);
+            }
+          };
+          optWrap.appendChild(b);
+        });
+        ga.appendChild(optWrap);
+        return;
+      }
+
+      if(stage.theory && stage.question){
+        const infoBox = el('div');
+        infoBox.className='mini';
+        infoBox.innerHTML = 'Перед началом вы можете запросить краткую справку по теме или сразу приступать к заданию.';
+        ga.appendChild(infoBox);
+
+        const opts = el('div','options');
+        const btnProceed = el('button');
+        btnProceed.textContent='Приступить к испытанию';
+        btnProceed.onclick = ()=> showQuestion(stage);
+        opts.appendChild(btnProceed);
+
+        const btnTheory = el('button');
+        btnTheory.textContent='Расскажи подробнее';
+        btnTheory.onclick = ()=> {
+          const theoryBox = el('div');
+          theoryBox.style.marginTop='10px';
+          theoryBox.style.padding='10px';
+          theoryBox.style.background='rgba(255,255,255,0.02)';
+          theoryBox.style.borderRadius='8px';
+          theoryBox.innerHTML = `<strong>Айгерим:</strong> ${stage.theory}`;
+          const old = ga.querySelector('.theory-block');
+          if(old) old.remove();
+          theoryBox.className='theory-block';
+          ga.appendChild(theoryBox);
+
+          const continueBtn = el('button');
+          continueBtn.textContent='Перейти к испытанию';
+          continueBtn.style.marginTop='8px';
+          continueBtn.onclick = ()=> showQuestion(stage);
+          ga.appendChild(continueBtn);
+        };
+        opts.appendChild(btnTheory);
+        ga.appendChild(opts);
+        return;
+      }
+
+      if(stage.question){
+        showQuestion(stage);
+        return;
+      }
+
+      const cont = el('div','center');
+      const btn = el('button');
+      btn.textContent='Далее';
+      btn.onclick = ()=> {
+		// Разблокируем ачивку при переходе с этапа 0
+		if (idx === 1) {
+			unlockAchievement('ready_for_work', 'Готов к труду', 'http://www.molmuseum.ru/images/930.jpg');
+		}
+		renderStage(idx+1);
+	  };
+      cont.appendChild(btn);
+      ga.appendChild(cont);
+    }
+
+	function renderComputerAssignment(stage){
+  const ga = $('#gameArea');
+  ga.innerHTML = '';
+  
+  // Инициализируем состояние распределения
+  if(!state.computerAssignment){
+    state.computerAssignment = {
+      currentIndex: 0,
+      assignments: []
+    };
+  }
+  
+  const assignmentState = state.computerAssignment;
+  const computers = stage.computerAssignment.computers;
+  const departments = stage.computerAssignment.departments;
+  const currentComputer = computers[assignmentState.currentIndex];
+  
+  // Прогресс
+  const progressWrap = el('div','progress-wrap');
+  const pb = el('div','progress-bar');
+  const pf = el('div','progress-fill');
+  const percent = Math.floor((assignmentState.currentIndex / computers.length) * 100);
+  pf.style.width = percent + '%';
+  pb.appendChild(pf);
+  progressWrap.appendChild(pb);
+  ga.appendChild(progressWrap);
+
+  const scoreDiv = el('div','score');
+  scoreDiv.innerHTML = `Текущий счёт: <strong>${state.score}</strong> баллов`;
+  ga.appendChild(scoreDiv);
+  
+  // Диалог
+  const dialog = el('div', 'dialogue left');
+  const img = el('img'); 
+  img.src = portraits.zavhoz; 
+  img.className = 'portrait-small side';
+  dialog.appendChild(img);
+  const txt = el('div','text');
+  txt.innerHTML = `<span class="name">Сергеич:</span> Компьютер ${assignmentState.currentIndex + 1} из ${computers.length}: <strong>${currentComputer.name}</strong><br><span class="mini">${currentComputer.specs}</span><br><br>В какой отдел его направим?`;
+  dialog.appendChild(txt);
+  ga.appendChild(dialog);
+  
+  // Варианты отделов
+  const optWrap = el('div','options');
+  departments.forEach(dept => {
+    const b = el('button');
+    b.textContent = dept;
+    b.onclick = () => {
+      // Сохраняем выбор
+      assignmentState.assignments.push({
+        computerId: currentComputer.id,
+        computerName: currentComputer.name,
+        department: dept,
+        correctDepartment: currentComputer.correctDepartment
+      });
+      
+      // Переход к следующему компьютеру или завершение
+      assignmentState.currentIndex++;
+      if (assignmentState.currentIndex < computers.length) {
+        renderComputerAssignment(stage);
+      } else {
+        // Все компьютеры распределены - показываем результаты
+        renderAssignmentResults(stage);
+      }
+    };
+    optWrap.appendChild(b);
+  });
+  ga.appendChild(optWrap);
+}
+
+// Функция показа результатов распределения
+function renderAssignmentResults(stage){
+  const ga = $('#gameArea');
+  ga.innerHTML = '';
+  
+  const assignmentState = state.computerAssignment;
+  const assignments = assignmentState.assignments;
+  
+  // Результаты
+  const results = el('div');
+  results.innerHTML = '<h3>Результаты распределения</h3>';
+  
+  let totalPoints = 0;
+  let guardGotPowerful = false;
+  let bossPenalty = false;
+  
+  assignments.forEach(assign => {
+    const points = calculateAssignmentPoints(assign);
+    totalPoints += points;
+    
+    // Проверяем, не дали ли сторожу мощный компьютер
+    if(assign.department === 'Коморка сторожа' && assign.computerId <= 3){
+      guardGotPowerful = true;
+    }
+    
+    const resultItem = el('div');
+    resultItem.style.margin = '10px 0';
+    resultItem.style.padding = '8px';
+    
+    // Цвет в зависимости от баллов
+    if(points >= 3) resultItem.style.background = 'rgba(0,255,0,0.1)';
+    else if(points > 0) resultItem.style.background = 'rgba(255,255,0,0.1)';
+    else resultItem.style.background = 'rgba(255,0,0,0.1)';
+    
+    resultItem.style.borderRadius = '6px';
+    resultItem.innerHTML = `${assign.computerName} → ${assign.department} (${points > 0 ? '+' : ''}${points} баллов)`;
+    results.appendChild(resultItem);
+  });
+  
+  ga.appendChild(results);
+  
+  // Штраф от начальства за сторожа
+  if(guardGotPowerful){
+    totalPoints -= 5;
+    bossPenalty = true;
+  }
+  
+  state.score += totalPoints;
+  
+  // Реакция Сергеича
+  const dialog = el('div', 'dialogue left');
+  const img = el('img'); 
+  img.src = portraits.zavhoz; 
+  img.className = 'portrait-small side';
+  dialog.appendChild(img);
+  
+  let reactionText = '';
+  if(totalPoints >= 10 && !guardGotPowerful){
+    reactionText = 'Отлично поработал! Все компьютеры на своих местах.';
+  } else {
+    reactionText = 'Есть некоторые недочеты... ';
+    if(bossPenalty){
+      reactionText += '<br><strong>Начальство недовольно:</strong> Сторожу отдали мощный компьютер! Он теперь играет вместо работы. -5 баллов! ';
+    }
+  }
+  
+  reactionText += `<br>Итоговый счет: ${totalPoints > 0 ? '+' : ''}${totalPoints} баллов<br>Общий счет: ${state.score}`;
+  
+  const txt = el('div','text');
+  txt.innerHTML = `<span class="name">Сергеич:</span> ${reactionText}`;
+  dialog.appendChild(txt);
+  ga.appendChild(dialog);
+  
+  // Кнопка продолжения
+  const cont = el('div','center');
+  const btn = el('button');
+  btn.textContent = 'Продолжить';
+  btn.onclick = () => {
+    // Очищаем состояние распределения
+    state.computerAssignment = null;
+    renderStage(state.stageIndex + 1);
+  };
+  cont.appendChild(btn);
+  ga.appendChild(cont);
+}
+
+// Функция расчета баллов для каждого распределения
+function calculateAssignmentPoints(assignment){
+  const computerId = assignment.computerId;
+  const department = assignment.department;
+  if(computerId === 1 && department === 'Коморка сторожа') {
+	if (!achievements.guard_gamer) {
+		unlockAchievement('guard_gamer', 'Сторож-геймер', 'https://static.tweaktown.com/news/7/6/76821_08_henry-cavill-is-upgrading-his-gaming-pc-with-geforce-rtx-3090.jpg');
+  }
+  return -2;
+  }
+  // Компьютер 1: Игровой монстр
+  if(computerId === 1){
+    if(department === 'Игровой отдел') return 3;
+    if(department === 'Отдел 3D-моделирования') return 2;
+    return -2;
+  }
+  
+  // Компьютер 2: Рабочая станция  
+  if(computerId === 2){
+    if(department === 'Серверная') return 3;
+    if(department === 'Отдел 3D-моделирования') return 2;
+    return -2;
+  }
+  
+  // Компьютер 3: Тихий труженик
+  if(computerId === 3){
+    if(department === 'Отдел мобильной разработки') return 3;
+    if(department === 'Бухгалтерия') return 1;
+    return -2;
+  }
+  
+  // Компьютер 4: Бюджетный вариант
+  if(computerId === 4){
+    if(department === 'Бухгалтерия' || department === 'Коморка сторожа') return 3;
+    return -2;
+  }
+  
+  return 0;
+}
+
+
+    function showQuestion(stage){
+      const ga = $('#gameArea');
+      ga.innerHTML = '';
+      
+      const progressWrap = el('div','progress-wrap');
+      const pb = el('div','progress-bar');
+      const pf = el('div','progress-fill');
+      const percent = Math.floor((state.stageIndex/(STAGES.length-1))*100);
+      pf.style.width = percent + '%';
+      pb.appendChild(pf);
+      progressWrap.appendChild(pb);
+      ga.appendChild(progressWrap);
+
+      const scoreDiv = el('div','score');
+      scoreDiv.innerHTML = `Текущий счёт: <strong>${state.score}</strong> баллов`;
+      ga.appendChild(scoreDiv);
+
+      const qText = el('p');
+      qText.innerHTML = stage.question.text;
+      ga.appendChild(qText);
+
+      const imgph = el('div','image-placeholder');
+      imgph.innerHTML = '';
+      ga.appendChild(imgph);
+
+      const options = stage.question.options.map(o=>Object.assign({},o));
+      shuffleArray(options);
+
+      const optWrap = el('div','options');
+      options.forEach(opt=>{
+        const b = el('button');
+        b.innerHTML = opt.text;
+        b.onclick = ()=> handleAnswer(opt);
+        optWrap.appendChild(b);
+      });
+      ga.appendChild(optWrap);
+    }
+	
+    function handleAnswer(opt){
+      state.score += (opt.points||0);
+      const ga = $('#gameArea');
+      ga.innerHTML = '';
+      
+      const progressWrap = el('div','progress-wrap');
+      const pb = el('div','progress-bar');
+      const pf = el('div','progress-fill');
+      const percent = Math.floor((state.stageIndex/(STAGES.length-1))*100);
+      pf.style.width = percent + '%';
+      pb.appendChild(pf);
+      progressWrap.appendChild(pb);
+      ga.appendChild(progressWrap);
+
+      const scoreDiv = el('div','score');
+      scoreDiv.innerHTML = `Текущий счёт: <strong>${state.score}</strong> баллов`;
+      ga.appendChild(scoreDiv);
+
+      const ex = el('div','explanation');
+      ex.innerHTML = `<p>${opt.explanation || ''}</p><p style="margin-top:6px;font-weight:700">+${opt.points || 0} баллов</p>`;
+      ga.appendChild(ex);
+
+      const reaction = el('div','dialogue left');
+      const img = el('img'); img.src = portraits.aigerim; img.className='portrait-small side';
+      reaction.appendChild(img);
+      const txt = el('div','text');
+      txt.innerHTML = `<span class="name">Айгерим:</span> ${opt.points>=3 ? 'Отлично! Это оптимальное решение для данной задачи.' : (opt.points==2 ? 'Неплохо, но есть более сбалансированные варианты.' : 'Стоит внимательнее подбирать параметры для конкретной задачи.')}`;
+      reaction.appendChild(txt);
+      ga.appendChild(reaction);
+
+      const cont = el('div','center');
+      const btn = el('button');
+      btn.textContent = 'Продолжить';
+      btn.onclick = ()=> {
+        let nextIndex = state.stageIndex + 1;
+        if(nextIndex >= STAGES.length) nextIndex = STAGES.length-1;
+        renderStage(nextIndex);
+      };
+      cont.appendChild(btn);
+      ga.appendChild(cont);
+    }
+
+	function unlockAchievement(id, text, icon) {
+		achievements[id] = true;
+		const popup = document.getElementById('achievementPopup');
+		const img = document.getElementById('achievementIcon');
+		const span = document.getElementById('achievementText');
+		
+		img.src = icon;
+		span.textContent = `ACHIEVEMENT UNLOCKED: ${text}`;
+
+		popup.classList.remove('hidden');
+		setTimeout(() => popup.classList.add('show'), 100);
+		
+		// скрыть через 4 секунды
+		setTimeout(() => {
+			popup.classList.remove('show');
+			setTimeout(() => popup.classList.add('hidden'), 600);
+		}, 4000);
+	}
+
+	// ===== Список и отображение ачивок =====
+
+// Состояние ачивок (по мере добавления можно расширять)
+const achievements = {
+	steve: false,
+	ready_for_work: false,  // вместо "Первый запуск"
+	no_supplier: false,     // "Без поставщика" 
+	guard_gamer: false,     // "Игровой монстр" сторожу
+	perfectionist: false,
+    speedrunner: false,
+    economist: false,
+    technomaniac: false,
+    diplomat: false,
+    knowitall: false,
+    erudite: false,
+    glossary_master: false,
+    boss_mode: false,
+    night_owl: false
+};
+
+// Отрисовка панели всех ачивок
+function renderAllAchievements() {
+  const list = [
+    { 
+      id: 'steve', 
+      name: 'I AM STEVE', 
+      img: 'https://biographe.ru/wp-content/uploads/2025/03/1231231-3.png' 
+    },
+    { 
+      id: 'ready_for_work', 
+      name: 'Готов к труду', 
+      img: 'http://www.molmuseum.ru/images/930.jpg' 
+    },
+    { 
+      id: 'no_supplier', 
+      name: 'Без поставщика', 
+      img: 'https://basket-25.wbbasket.ru/vol4451/part445122/445122533/images/big/1.webp' 
+    },
+    { 
+      id: 'guard_gamer', 
+      name: 'Сторож-геймер', 
+      img: 'https://static.tweaktown.com/news/7/6/76821_08_henry-cavill-is-upgrading-his-gaming-pc-with-geforce-rtx-3090.jpg'
+    },
+	{ id: 'perfectionist', name: 'Перфекционист', img: 'https://via.placeholder.com/64/333333/666666?text=⭐' },
+    { id: 'speedrunner', name: 'Скорострел', img: 'https://via.placeholder.com/64/333333/666666?text=⏱️' },
+    { id: 'economist', name: 'Экономист', img: 'https://via.placeholder.com/64/333333/666666?text=💰' },
+    { id: 'technomaniac', name: 'Техноманьяк', img: 'https://via.placeholder.com/64/333333/666666?text=💻' },
+    { id: 'diplomat', name: 'Дипломат', img: 'https://via.placeholder.com/64/333333/666666?text=🕊️' },
+    { id: 'knowitall', name: 'Всезнайка', img: 'https://via.placeholder.com/64/333333/666666?text=📚' },
+    { id: 'erudite', name: 'Эрудит', img: 'https://via.placeholder.com/64/333333/666666?text=🔍' },
+    { id: 'glossary_master', name: 'Глоссарий', img: 'https://via.placeholder.com/64/333333/666666?text=📖' },
+    { id: 'boss_mode', name: 'Сам себе начальник', img: 'https://via.placeholder.com/64/333333/666666?text=👔' },
+    { id: 'night_owl', name: 'Ночной режим', img: 'https://via.placeholder.com/64/333333/666666?text=🌙' }
+     
+  ];
+
+  const html = list.map(a => `
+    <div class="achievement-item">
+      <img src="${a.img}" class="${achievements[a.id] ? 'unlocked' : 'locked'}" alt="${a.name}">
+      <span>${a.name}</span>
+    </div>
+  `).join('');
+
+  const panel = document.getElementById('achievementsPanel');
+        if (panel) {
+        panel.className = 'achievements-grid'; // Меняем класс на grid
+        panel.innerHTML = html;
+      }
+    
+}
+
+    function restartGame(){
+      state.stageIndex = 0; state.score = 0; state.name=''; state.engineerPortrait = portraitOptions.pr1; state.tooltipHintShown = false;
+      $('#startScreen').style.display='block';
+      $('#gameArea').style.display='none';
+      document.getElementById('username').value='';
+      document.querySelectorAll('#portraitOptions img').forEach(img=>img.classList.remove('selected'));
+      document.getElementById('pr1').classList.add('selected');
+	  const achievementsPanel = document.getElementById('achievementsPanel');
+	  if (achievementsPanel) {
+		achievementsPanel.innerHTML = '';
+		}
+    }
+  </script>
+  
+</body>
+</html>
